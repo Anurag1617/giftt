@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Birthday Card</title>
+<style>
+/* General Styles */
+body, html { margin:0; padding:0; font-family: 'Special Elite', monospace; overflow:hidden; height:100%; background:#ffd9e6;}
+.page { display:none; width:100%; height:100%; justify-content:center; align-items:center; position:relative; }
+.active { display:flex; }
+
+/* Page 1 Gift Box */
+.stage{ width:360px;height:360px; display:flex; align-items:center; justify-content:center; perspective:1200px; position:relative; z-index:2; }
+.gift{ width:240px; height:220px; position:relative; transform-style:preserve-3d; }
+.box-body{ position:absolute; left:0; right:0; top:60px; bottom:0; background:linear-gradient(180deg,#ff8fb3, #ff7aa0); border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,0.15), inset 0 -6px 18px rgba(0,0,0,0.06); transform-origin: top center; transition: transform 800ms cubic-bezier(.2,.9,.25,1); }
+.box-lid{ position:absolute; left:-6px; right:-6px; top:36px; height:90px; background:linear-gradient(180deg,#ff6f98, #ff6b87); border-radius:14px; box-shadow:0 10px 24px rgba(0,0,0,0.12); transform-origin: 50% 100%; transition: transform 900ms cubic-bezier(.2,.9,.25,1); z-index:12; }
+
+/* Bow Knot Fix */
+.bow{ position:absolute; top:20px; left:50%; transform:translateX(-50%); width:40px; height:20px; z-index:15; }
+.bow::before,.bow::after{ content:''; position:absolute; width:20px; height:20px; background:#ff4f82; border-radius:50%; top:0; }
+.bow::before{ left:0; }
+.bow::after{ right:0; }
+
+.pull-tab{ position:absolute; left:50%; top:152px; transform:translateX(-50%); background:linear-gradient(180deg,#fff,#ffeef6); color:#ff4f82; font-weight:700; font-size:13px; padding:6px 10px; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,0.12); cursor:pointer; z-index:22; border:2px solid rgba(255,79,130,0.08); display:inline-flex; align-items:center; gap:8px; user-select:none; }
+.pull-handle{ width:12px;height:12px;border-radius:3px;background:linear-gradient(180deg,#ff9db7,#ff7aa0); box-shadow: inset 0 -2px 4px rgba(255,255,255,0.4); }
+.gift.open .box-lid{ transform: rotateX(-75deg) translateY(-18px) translateZ(24px); }
+.gift.open .box-body{ transform: translateY(18px) scaleY(0.98); }
+
+/* Page2 */
+#page2 { background:#000; flex-direction:column; align-items:center; justify-content:center; }
+#wall { max-width:360px; width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:20px; background-color: rgba(0,0,0,0.6); border-radius:12px; position:relative; z-index:2; }
+.letter-container { display:flex; flex-direction:column; align-items:center; width:28px; }
+.wire { height:50px; width:2px; background:#440000; margin-bottom:5px; }
+.light-bulb { width:18px; height:30px; border-radius:10px 10px 14px 14px; background:#330000; box-shadow: inset 0 4px 8px 3px #440000; margin-bottom:5px; position: relative; transition:0.3s ease; }
+.light-bulb.on::before { content:''; position:absolute; top:6px; left:50%; transform:translateX(-50%); width:4px; height:12px; background:white; border-radius:2px; opacity:0.8; filter: drop-shadow(0 0 6px white); }
+.letter { font-size:22px; color:#eee; text-shadow:0 0 10px red; }
+#message-text { margin-top:30px; font-size:26px; text-align:center; min-height:36px; white-space:nowrap; color:#fff; text-shadow: 0 0 4px #ff2a2a, 0 0 8px #fff542, 0 0 12px #3c6eff; }
+#letsCelebrateBtn { display:none; margin-top:20px; padding:10px 20px; font-size:16px; border:none; border-radius:12px; cursor:pointer; background:#ff85c1; color:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.3); }
+
+/* Page3 - Cake */
+#page3 { background:#ffd1dc; flex-direction:column; align-items:center; justify-content:center; }
+.cake-container{ position:relative; width:200px; height:250px; }
+.layer{ position:absolute; border-radius:15px; }
+.layer3 { width:200px; height:60px; background:#4b2e2e; bottom:0; }
+.layer2 { width:150px; height:50px; background:#6b3e3e; bottom:60px; left:25px; }
+.layer1 { width:100px; height:40px; background:#8b5a5a; bottom:110px; left:50px; }
+.candle{ position:absolute; width:10px; height:40px; background:#ffeb3b; top:-50px; left:50%; transform:translateX(-50%); border-radius:3px; cursor:pointer; }
+.flame{ width:12px; height:20px; background: radial-gradient(circle,#ff9900,#ff3300); position:absolute; top:-20px; left:50%; transform:translateX(-50%) rotate(45deg); border-radius:50%; animation:flicker 0.1s infinite alternate; }
+@keyframes flicker{0%{transform:translateX(-50%) rotate(45deg) scale(1);opacity:1;}50%{transform:translateX(-50%) rotate(45deg) scale(0.8);opacity:0.8;}100%{transform:translateX(-50%) rotate(45deg) scale(1);opacity:1;}}
+.message3{ margin-top:20px; font-size:1.5em; color:#fff;}
+.popper{ position:absolute; width:12px; height:16px; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); pointer-events:none; animation:fall 2s forwards;}
+@keyframes fall{0%{transform:translateY(0) rotate(0deg); opacity:1;}100%{transform:translateY(300px) rotate(720deg); opacity:0;}}
+
+/* Next Button for Page3 */
+#toPage4Btn{ display:none; margin-top:20px; padding:10px 20px; font-size:16px; border:none; border-radius:12px; cursor:pointer; background:#ff85c1; color:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.3);}
+
+/* Page4 - Scroll */
+#page4{ background:#f4ecd8; flex-direction:column; justify-content:center; align-items:center; }
+.scroll-container{ position:relative; width:300px; height:400px; background:#f5e1b8; border:4px solid #d4b16a; border-radius:20px; overflow:hidden; cursor:pointer; transition:height 1s ease; }
+.scroll-top,.scroll-bottom{ position:absolute; width:100%; height:50px; background:#d4b16a; z-index:2; }
+.scroll-top{ top:0; border-bottom-left-radius:20px; border-bottom-right-radius:20px; }
+.scroll-bottom{ bottom:0; border-top-left-radius:20px; border-top-right-radius:20px; }
+.tap-message{ position:absolute; top:50%; width:100%; text-align:center; font-size:1.2em; color:#6b4f2a; transform:translateY(-50%); z-index:3; }
+.scroll-content{ padding:60px 20px 60px 20px; opacity:0; transition:opacity 0.5s ease; color:#5a3e1b; text-align:center; white-space:pre-wrap;}
+.scroll-open{ height:500px;}
+.scroll-open .scroll-content{ opacity:1; }
+.scroll-content .last-line{ font-weight:bold; text-align:center; margin-top:20px; }
+</style>
+</head>
+<body>
+
+<!-- Page1 -->
+<div class="page active" id="page1">
+  <main class="stage">
+    <div class="gift" id="gift">
+      <div class="box-lid"></div>
+      <div class="box-body"></div>
+      <div class="bow"></div>
+      <button class="pull-tab" id="pull"><span class="pull-handle"></span> PULL</button>
+    </div>
+  </main>
+</div>
+
+<!-- Page2 -->
+<div class="page" id="page2">
+  <div id="wall"></div>
+  <div id="message-text"></div>
+  <button id="letsCelebrateBtn">Let's Celebrate 🎉</button>
+</div>
+
+<!-- Page3 -->
+<div class="page" id="page3">
+  <div class="cake-container">
+    <div class="layer layer3"></div>
+    <div class="layer layer2"></div>
+    <div class="layer layer1">
+      <div class="candle" id="candle">
+        <div class="flame"></div>
+      </div>
+    </div>
+  </div>
+  <div class="message3" id="cakeMsg">Make a wish and tap the candle 🕯️</div>
+  <button id="toPage4Btn">Next 🎁</button>
+</div>
+
+<!-- Page4 -->
+<div class="page" id="page4">
+  <div class="scroll-container" id="scroll">
+    <div class="scroll-top"></div>
+    <div class="scroll-bottom"></div>
+    <div class="tap-message" id="tapMessage">Tap to see</div>
+    <div class="scroll-content" id="scrollContent"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script>
+// Page1 Gift
+const page1 = document.getElementById('page1'), page2 = document.getElementById('page2');
+const gift = document.getElementById('gift'), pull = document.getElementById('pull');
+pull.addEventListener('click', ()=>{ 
+  gift.classList.add('open'); 
+  setTimeout(()=>{
+    page1.classList.remove('active'); 
+    page2.classList.add('active'); 
+    startPage2();
+  },900); 
+});
+
+// Page2 - Letters & Message
+const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ', message='HAPPYBIRTHDAYPIDDI';
+const colors=['red','green','yellow','blue'];
+const wall=document.getElementById('wall');
+const messageText=document.getElementById('message-text');
+const letsCelebrateBtn=document.getElementById('letsCelebrateBtn');
+const letterElements=[];
+let flickerInterval;
+
+function createLetters(){for(let i=0;i<letters.length;i++){const c=document.createElement('div');c.className='letter-container';const w=document.createElement('div');w.className='wire';c.appendChild(w);const b=document.createElement('div');b.className=`light-bulb ${colors[i%colors.length]}`;c.appendChild(b);const l=document.createElement('div');l.className='letter';l.textContent=letters[i];c.appendChild(l);wall.appendChild(c);letterElements.push({bulb:b,letter:l});}}
+
+function flickerLights(){letterElements.forEach(({bulb})=>{bulb.classList.toggle('on', Math.random()>0.7);});}
+
+function spellMessage(){ clearInterval(flickerInterval); let index=0; messageText.textContent=''; const interval=setInterval(()=>{ letterElements.forEach(({bulb})=>bulb.classList.remove('on')); if(index<message.length){ const char=message[index]; const pos=letters.indexOf(char); if(pos!==-1){letterElements[pos].bulb.classList.add('on'); messageText.textContent+=char+' ';} index++;} else{clearInterval(interval); messageText.textContent+='❤️'; letsCelebrateBtn.style.display='inline-block'; startFlicker(); } },600); }
+
+function startFlicker(){ flickerInterval=setInterval(flickerLights,500); }
+
+function startPage2(){ createLetters(); flickerInterval=setInterval(flickerLights,500); setTimeout(spellMessage,4000); }
+
+letsCelebrateBtn.addEventListener('click', ()=>{ page2.classList.remove('active'); page3.classList.add('active'); });
+
+// Page3 Cake
+const candle=document.getElementById('candle'), cakeMsg=document.getElementById('cakeMsg');
+const toPage4Btn=document.getElementById('toPage4Btn');
+
+candle.addEventListener('click', ()=>{
+  cakeMsg.textContent='Yayy 🎉🎉';
+  const flame=candle.querySelector('.flame'); if(flame) flame.remove();
+  
+  // Show the next button
+  toPage4Btn.style.display = 'inline-block';
+  
+  let start=Date.now(); 
+  let interval=setInterval(()=>{
+    if(Date.now()-start>5000){ clearInterval(interval); return;}
+    for(let j=0;j<6;j++){
+      const pop=document.createElement('div'); 
+      pop.classList.add('popper'); 
+      pop.style.left=Math.random()*100+'vw'; 
+      pop.style.top='-10px'; 
+      pop.style.background=randomColor(); 
+      pop.style.animationDuration=(1+Math.random()*1)+'s'; 
+      document.body.appendChild(pop); 
+      setTimeout(()=>{pop.remove()},2000);
+    }
+  },100);
+});
+
+// Button click to go to Page4
+toPage4Btn.addEventListener('click', ()=>{
+  document.getElementById('page3').classList.remove('active');
+  document.getElementById('page4').classList.add('active');
+});
+
+function randomColor(){const c=['#660000','#993333','#330000','#660066','#333366','#003300','#336600','#003366','#666600','#666666']; return c[Math.floor(Math.random()*c.length)];}
+
+// Page4 Scroll
+const scroll=document.getElementById('scroll');
+const tapMessage=document.getElementById('tapMessage');
+const scrollContent=document.getElementById('scrollContent');
+const messageLines=[
+"Hey Piddi, Happiest birthday dear. I wish that this birthday is the best for you, and may you get everything you want in life.",
+"I just hope you always keep smiling, you look so so so cute.",
+"I can't say much because anything i say will be less for uhh , but I promise to be the best friend I can be.",
+"So please always stay with me.",
+"Happy birthday to you ❤️"
+];
+
+function typeWriter(text,i,callback){ if(i<text.length){ scrollContent.innerHTML+=text.charAt(i); i++; setTimeout(()=>typeWriter(text,i,callback),40);} else{scrollContent.innerHTML+='\n\n'; if(callback) callback();}}
+function startTyping(index){ if(index<messageLines.length){ typeWriter(messageLines[index],0,()=>startTyping(index+1));} else{const lines=scrollContent.innerHTML.split("\n\n"); lines[lines.length-1]=`<span class="last-line">${lines[lines.length-1]}</span>`; scrollContent.innerHTML=lines.join("\n\n");}}
+scroll.addEventListener('click', ()=>{ scroll.classList.toggle('scroll-open'); tapMessage.style.display='none'; scrollContent.innerHTML=''; startTyping(0); });
+
+</script>
+</body>
+</html>
